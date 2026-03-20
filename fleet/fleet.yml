@@ -1,0 +1,11 @@
+defaultNamespace: hie
+
+helm:
+  releaseName: hie
+  valuesFiles:
+    - values-production.yaml
+  values:
+    image:
+      repository: ghcr.io/hie/hie
+      pullSecrets:
+        - name: ghcr-login

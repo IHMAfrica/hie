@@ -1,0 +1,9 @@
+query GetActiveLaboratories {
+  activeLaboratories {
+    labCode
+    labName
+    province
+    district
+    type
+  }
+}

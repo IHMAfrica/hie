@@ -34,3 +34,12 @@ npm-debug.log*
 # Misc
 .DS_Store
 *.pem
+.claude
+.vscode
+generated
+.idea
+*.log
+*.tsbuildinfo
+.agents
+skills-lock.json
+.designs

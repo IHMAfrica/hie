@@ -1,0 +1,28 @@
+query GetPatientStats($filter: DateRangeFilter) {
+  patientStats(filter: $filter) {
+    total
+    bySex {
+      sex
+      count
+    }
+    byAgeGroup {
+      ageGroup
+      count
+    }
+    byFacility {
+      facilityCode
+      count
+    }
+    registrationTrend {
+      date
+      value
+    }
+  }
+}
+
+query GetPatientRegistrationTrend($filter: DateRangeFilter) {
+  patientRegistrationTrend(filter: $filter) {
+    date
+    value
+  }
+}

@@ -1,0 +1,158 @@
+# ---------------------------------------------------------------------------
+# Input types
+# ---------------------------------------------------------------------------
+
+"""
+Filter for lab analytics queries.
+All fields are optional; omitting them returns data across all labs/facilities
+and the full time range present in the database.
+"""
+input LabFilter {
+    "MFL code of the requesting facility — filters to a single facility's orders/results"
+    facilityMflCode: String
+    "Laboratory code — filters to a single laboratory"
+    labCode: String
+    "Inclusive start date"
+    from: Date
+    "Inclusive end date"
+    to: Date
+    "Filter by laboratory province (matched against the laboratory reference table)"
+    province: String
+    "Filter by laboratory district (matched against the laboratory reference table)"
+    district: String
+}
+
+# ---------------------------------------------------------------------------
+# Root queries  (extend so we don't create a second Query type)
+# ---------------------------------------------------------------------------
+
+extend type Query {
+    "High-level KPI overview for the lab dashboard"
+    labOverview(filter: LabFilter): LabOverview
+
+    "Detailed lab order analytics"
+    labOrderStats(filter: LabFilter): LabOrderStats
+
+    "Detailed lab result analytics including turnaround time"
+    labResultStats(filter: LabFilter): LabResultStats
+
+    "Lab message acknowledgement analytics (AA / AE / AR breakdown)"
+    labAckStats(filter: LabFilter): LabAckStats
+
+    "Top N most frequently ordered tests (by test code)"
+    topOrderedTests(filter: LabFilter, limit: Int): [TestFrequency!]!
+
+    "Top N most frequently reported tests in results (valid LOINC codes only)"
+    topResultTests(filter: LabFilter, limit: Int): [TestFrequency!]!
+
+    "Daily lab order volume trend"
+    labOrderTrend(filter: LabFilter): [TrendPoint!]!
+
+    "Daily lab result volume trend"
+    labResultTrend(filter: LabFilter): [TrendPoint!]!
+
+    "Active laboratories — those that have received at least one order and returned a result"
+    activeLaboratories: [LabInfo!]!
+}
+
+# ---------------------------------------------------------------------------
+# Response types
+# ---------------------------------------------------------------------------
+
+"High-level KPI card data for the lab dashboard"
+type LabOverview {
+    "Total number of lab orders placed"
+    totalOrders: Long!
+    "Total number of lab results received"
+    totalResults: Long!
+    "Distinct patients with at least one lab order"
+    totalPatients: Long!
+    "Percentage of orders that have a corresponding result (0-100)"
+    resultRate: BigDecimal
+    "Average calendar days from order placed to result received"
+    avgTurnaroundDays: BigDecimal
+    "Percentage of lab acknowledgements with code AA (0-100)"
+    ackSuccessRate: BigDecimal
+}
+
+"Lab order volume and composition statistics"
+type LabOrderStats {
+    "Total number of lab orders"
+    total: Long!
+    "Distinct patients with at least one lab order"
+    totalPatients: Long!
+    "Order counts per requesting facility (MFL code)"
+    byFacility: [FacilityCount!]!
+    "Order counts per laboratory"
+    byLab: [LabCount!]!
+    "Top 10 most frequently ordered tests"
+    topTests: [TestFrequency!]!
+    "Daily lab order volume trend"
+    trend: [TrendPoint!]!
+}
+
+"Lab result statistics including turnaround time"
+type LabResultStats {
+    "Total number of lab results received"
+    total: Long!
+    "Percentage of orders that have a corresponding result (0-100)"
+    resultRate: BigDecimal
+    "Average calendar days from order to result"
+    avgTurnaroundDays: BigDecimal
+    "Result counts per laboratory"
+    byLab: [LabCount!]!
+    "Result counts per receiving facility (MFL code)"
+    byFacility: [FacilityCount!]!
+    "Top 10 most frequently reported tests (valid LOINC codes only)"
+    topTests: [TestFrequency!]!
+    "Daily lab result volume trend"
+    trend: [TrendPoint!]!
+}
+
+"Lab message acknowledgement statistics"
+type LabAckStats {
+    "Total number of acknowledgement messages"
+    total: Long!
+    "Count of accepted acknowledgements (ack_code = AA)"
+    accepted: Long!
+    "Count of error acknowledgements (ack_code = AE)"
+    errored: Long!
+    "Count of rejected acknowledgements (ack_code = AR)"
+    rejected: Long!
+    "Percentage of messages accepted (0-100)"
+    successRate: BigDecimal!
+    "Breakdown by message type (lab_orders_ack / lab_results_ack)"
+    byMessageType: [MessageTypeCount!]!
+}
+
+# ---------------------------------------------------------------------------
+# Shared leaf types
+# ---------------------------------------------------------------------------
+
+"A lab test occurrence count"
+type TestFrequency {
+    "Internal test code"
+    testCode: String!
+    "Human-readable test name"
+    testName: String!
+    "LOINC code (empty string if not available)"
+    loincCode: String!
+    "Number of times this test was ordered or reported"
+    count: Long!
+}
+
+"Record count attributed to a laboratory"
+type LabCount {
+    labCode: String!
+    count: Long!
+}
+
+"Active laboratory enriched with reference data"
+type LabInfo {
+    labCode: String!
+    labName: String
+    province: String
+    district: String
+    "Laboratory type (e.g. Reference, District)"
+    type: String
+}

@@ -1,0 +1,46 @@
+query GetPrescriptionStats($filter: DateRangeFilter) {
+  prescriptionStats(filter: $filter) {
+    total
+    arvCount
+    emCount
+    byFacility {
+      facilityCode
+      count
+    }
+    topRegimens {
+      regimenCode
+      count
+    }
+    topDrugs {
+      drugCode
+      count
+      totalQuantity
+    }
+    trend {
+      date
+      value
+    }
+  }
+}
+
+query GetPrescriptionTrend($filter: DateRangeFilter) {
+  prescriptionTrend(filter: $filter) {
+    date
+    value
+  }
+}
+
+query GetTopPrescribedDrugs($filter: DateRangeFilter, $limit: Int) {
+  topPrescribedDrugs(filter: $filter, limit: $limit) {
+    drugCode
+    count
+    totalQuantity
+  }
+}
+
+query GetTopRegimens($filter: DateRangeFilter, $limit: Int) {
+  topRegimens(filter: $filter, limit: $limit) {
+    regimenCode
+    count
+  }
+}

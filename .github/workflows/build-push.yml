@@ -1,0 +1,356 @@
+name: Build and Push Docker Images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/build-push.yml'
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 'App to build (docs, manager, portal, reports, web)'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - docs
+          - portal
+          - web
+          - manager
+          - reports
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ${{ github.repository_owner }}/hie
+
+jobs:
+  detect-changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    outputs:
+      docs: ${{ steps.changes.outputs.admin }}
+      portal: ${{ steps.changes.outputs.portal }}
+      web: ${{ steps.changes.outputs.web }}
+      manager: ${{ steps.changes.outputs.manager }}
+      reports: ${{ steps.changes.outputs.reports }}
+      packages: ${{ steps.changes.outputs.packages }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect changes
+        uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          filters: |
+            docs:
+              - 'apps/docs/**'
+            portal:
+              - 'apps/portal/**'
+            web:
+              - 'apps/web/**'
+            manager:
+              - 'apps/manager/**'
+            reports:
+              - 'apps/reports/**'
+            packages:
+              - 'packages/**'
+              - 'pnpm-lock.yaml'
+
+  build-docs:
+    name: Build docs
+    runs-on: ubuntu-latest
+    needs: detect-changes
+    if: |
+      github.event_name == 'workflow_dispatch' && (github.event.inputs.app == 'all' || github.event.inputs.app == 'docs') ||
+      github.event_name == 'push' && (needs.detect-changes.outputs.docs == 'true' || needs.detect-changes.outputs.packages == 'true')
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-docs
+          tags: |
+            type=ref,event=branch
+            type=raw,value=${{ github.sha }}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./apps/docs/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_URL=${{ vars.docs_URL }}
+
+  build-portal:
+    name: Build Portal
+    runs-on: ubuntu-latest
+    needs: detect-changes
+    if: |
+      github.event_name == 'workflow_dispatch' && (github.event.inputs.app == 'all' || github.event.inputs.app == 'portal') ||
+      github.event_name == 'push' && (needs.detect-changes.outputs.portal == 'true' || needs.detect-changes.outputs.packages == 'true')
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-portal
+          tags: |
+            type=ref,event=branch
+            type=raw,value=${{ github.sha }}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./apps/portal/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_URL=${{ vars.PORTAL_URL }}
+
+  build-web:
+    name: Build Web
+    runs-on: ubuntu-latest
+    needs: detect-changes
+    if: |
+      github.event_name == 'workflow_dispatch' && (github.event.inputs.app == 'all' || github.event.inputs.app == 'web') ||
+      github.event_name == 'push' && (needs.detect-changes.outputs.web == 'true' || needs.detect-changes.outputs.packages == 'true')
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-web
+          tags: |
+            type=ref,event=branch
+            type=raw,value=${{ github.sha }}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./apps/web/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_URL=${{ vars.WEB_URL }}
+
+  build-manager:
+    name: Build Help Desk
+    runs-on: ubuntu-latest
+    needs: detect-changes
+    if: |
+      github.event_name == 'workflow_dispatch' && (github.event.inputs.app == 'all' || github.event.inputs.app == 'manager') ||
+      github.event_name == 'push' && (needs.detect-changes.outputs.manager == 'true' || needs.detect-changes.outputs.packages == 'true')
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-manager
+          tags: |
+            type=ref,event=branch
+            type=raw,value=${{ github.sha }}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./apps/manager/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_URL=${{ vars.HELP_DESK_URL }}
+
+  build-reports:
+    name: Build Reports
+    runs-on: ubuntu-latest
+    needs: detect-changes
+    if: |
+      github.event_name == 'workflow_dispatch' && (github.event.inputs.app == 'all' || github.event.inputs.app == 'reports') ||
+      github.event_name == 'push' && (needs.detect-changes.outputs.reports == 'true' || needs.detect-changes.outputs.packages == 'true')
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-reports
+          tags: |
+            type=ref,event=branch
+            type=raw,value=${{ github.sha }}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./apps/reports/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_URL=${{ vars.REPORTS_URL }}
+
+  update-tags:
+    name: Update Fleet Image Tags
+    runs-on: ubuntu-latest
+    needs: [build-docs, build-portal, build-web, build-manager, build-reports]
+    # Run after all build jobs finish, even if some were skipped — but not if the run was cancelled
+    if: always() && !cancelled()
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.REGISTRY_TOKEN }}
+          ref: main
+
+      - name: Update tags for successfully built apps
+        run: |
+          SHA="${{ github.sha }}"
+
+          declare -A results
+          results["docs"]="${{ needs.build-docs.result }}"
+          results["portal"]="${{ needs.build-portal.result }}"
+          results["web"]="${{ needs.build-web.result }}"
+          results["manager"]="${{ needs.build-manager.result }}"
+          results["reports"]="${{ needs.build-reports.result }}"
+
+          for app in docs portal web manager reports; do
+            if [[ "${results[$app]}" == "success" ]]; then
+              FILE="helm/charts/${app}/fleet.yaml"
+              sed -i "s/tag: .*/tag: ${SHA}/" "$FILE"
+              echo "✓ ${app} → tag: ${SHA}"
+            else
+              echo "⏭ ${app} skipped (result: ${results[$app]})"
+            fi
+          done
+
+      - name: Commit and push
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          SHA="${{ github.sha }}"
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git diff --quiet; then
+            echo "No tag changes to commit"
+            exit 0
+          fi
+
+          git add helm/charts/*/fleet.yaml
+          git commit -m "chore(helm): update image tags to ${SHA}"
+          git push https://x-access-token:${REGISTRY_TOKEN}@github.com/${{ github.repository }} HEAD:main

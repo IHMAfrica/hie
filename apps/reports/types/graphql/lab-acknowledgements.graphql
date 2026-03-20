@@ -1,0 +1,15 @@
+query GetLabAckStats($filter: LabFilter) {
+  labAckStats(filter: $filter) {
+    total
+    accepted
+    errored
+    rejected
+    successRate
+    byMessageType {
+      messageType
+      accepted
+      errored
+      rejected
+    }
+  }
+}

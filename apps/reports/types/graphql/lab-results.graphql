@@ -1,0 +1,34 @@
+query GetLabResultStats($filter: LabFilter) {
+  labResultStats(filter: $filter) {
+    total
+    resultRate
+    avgTurnaroundDays
+    byLab {
+      labCode
+      count
+    }
+    byFacility {
+      facilityCode
+      count
+    }
+    topTests {
+      testCode
+      testName
+      loincCode
+      count
+    }
+    trend {
+      date
+      value
+    }
+  }
+}
+
+query GetTopResultTests($filter: LabFilter, $limit: Int) {
+  topResultTests(filter: $filter, limit: $limit) {
+    testCode
+    testName
+    loincCode
+    count
+  }
+}

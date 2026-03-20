@@ -1,0 +1,12 @@
+/* Portal — indigo primary over the neutral workspace base */
+:root {
+  --primary: oklch(0.51 0.22 270);
+  --primary-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.51 0.22 270);
+}
+
+.dark {
+  --primary: oklch(0.68 0.19 270);
+  --primary-foreground: oklch(0.1 0.01 270);
+  --ring: oklch(0.68 0.19 270);
+}

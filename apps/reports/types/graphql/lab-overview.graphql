@@ -1,0 +1,24 @@
+query GetLabOverview($filter: LabFilter) {
+  labOverview(filter: $filter) {
+    totalOrders
+    totalResults
+    totalPatients
+    resultRate
+    avgTurnaroundDays
+    ackSuccessRate
+  }
+}
+
+query GetLabOrderTrend($filter: LabFilter) {
+  labOrderTrend(filter: $filter) {
+    date
+    value
+  }
+}
+
+query GetLabResultTrend($filter: LabFilter) {
+  labResultTrend(filter: $filter) {
+    date
+    value
+  }
+}

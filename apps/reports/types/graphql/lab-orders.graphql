@@ -1,0 +1,33 @@
+query GetLabOrderStats($filter: LabFilter) {
+  labOrderStats(filter: $filter) {
+    total
+    totalPatients
+    byFacility {
+      facilityCode
+      count
+    }
+    byLab {
+      labCode
+      count
+    }
+    topTests {
+      testCode
+      testName
+      loincCode
+      count
+    }
+    trend {
+      date
+      value
+    }
+  }
+}
+
+query GetTopOrderedTests($filter: LabFilter, $limit: Int) {
+  topOrderedTests(filter: $filter, limit: $limit) {
+    testCode
+    testName
+    loincCode
+    count
+  }
+}

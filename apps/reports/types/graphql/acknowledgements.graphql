@@ -1,0 +1,19 @@
+query GetAcknowledgementStats($filter: DateRangeFilter) {
+  acknowledgementStats(filter: $filter) {
+    total
+    accepted
+    errored
+    rejected
+    successRate
+    byMessageType {
+      messageType
+      accepted
+      errored
+      rejected
+    }
+    byFacility {
+      facilityCode
+      count
+    }
+  }
+}

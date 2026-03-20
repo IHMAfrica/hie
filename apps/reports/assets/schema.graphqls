@@ -1,0 +1,242 @@
+scalar Date
+scalar BigDecimal
+scalar Long
+
+# ---------------------------------------------------------------------------
+# Input types
+# ---------------------------------------------------------------------------
+
+"""
+Common filter applied to all analytics queries.
+All fields are optional; omitting them returns data across all facilities
+and the full time range present in the database.
+"""
+input DateRangeFilter {
+    "HMIS facility code — filters results to a single facility"
+    facilityCode: String
+    "Inclusive start date"
+    from: Date
+    "Inclusive end date"
+    to: Date
+    "Filter by province name (matched against the facility reference table)"
+    province: String
+    "Filter by district name (matched against the facility reference table)"
+    district: String
+}
+
+# ---------------------------------------------------------------------------
+# Root queries
+# ---------------------------------------------------------------------------
+
+type Query {
+    "High-level KPI overview for the main dashboard landing page"
+    dashboardOverview(filter: DateRangeFilter): DashboardOverview!
+
+    "Detailed patient demographics and registration analytics"
+    patientStats(filter: DateRangeFilter): PatientStats!
+
+    "Prescription analytics covering both ARV and Essential Medicines"
+    prescriptionStats(filter: DateRangeFilter): PrescriptionStats!
+
+    "Dispensation analytics including fulfillment rates"
+    dispensationStats(filter: DateRangeFilter): DispensationStats!
+
+    "Message acknowledgement analytics (AA / AE / AR breakdown)"
+    acknowledgementStats(filter: DateRangeFilter): AcknowledgementStats!
+
+    "Prescription-to-dispensation fulfilment analytics"
+    fulfillmentStats(filter: DateRangeFilter): FulfillmentStats!
+
+    "Pre-aggregated daily activity totals per facility (from mv_daily_facility_summary)"
+    facilityDailySummaries(filter: DateRangeFilter): [FacilityDailySummary!]!
+
+    "Top N most frequently prescribed Essential Medicine drugs"
+    topPrescribedDrugs(filter: DateRangeFilter, limit: Int): [DrugFrequency!]!
+
+    "Top N most frequently dispensed drugs by quantity"
+    topDispensedDrugs(filter: DateRangeFilter, limit: Int): [DrugFrequency!]!
+
+    "Top N most prescribed ARV regimens"
+    topRegimens(filter: DateRangeFilter, limit: Int): [RegimenFrequency!]!
+
+    "Daily patient registration trend — suitable for a time-series chart"
+    patientRegistrationTrend(filter: DateRangeFilter): [TrendPoint!]!
+
+    "Daily prescription volume trend"
+    prescriptionTrend(filter: DateRangeFilter): [TrendPoint!]!
+
+    "Daily dispensation volume trend"
+    dispensationTrend(filter: DateRangeFilter): [TrendPoint!]!
+
+    "Active facilities (at least one prescription with a corresponding dispensation) — used to populate the facility filter drop-down"
+    facilities: [FacilityInfo!]!
+}
+
+# ---------------------------------------------------------------------------
+# Response types
+# ---------------------------------------------------------------------------
+
+"Top-level KPI card data — suitable for a summary / hero section"
+type DashboardOverview {
+    totalPatients: Long!
+    totalPrescriptions: Long!
+    totalDispensations: Long!
+    totalArvPrescriptions: Long!
+    totalEmPrescriptions: Long!
+    "Percentage of prescriptions that were dispensed (0-100)"
+    dispensationFulfillmentRate: BigDecimal
+    "Percentage of acknowledgements with code AA (0-100)"
+    ackSuccessRate: BigDecimal
+    "Average calendar days between prescription and dispensation"
+    avgDaysToFulfillment: BigDecimal
+}
+
+"Patient demographics and registration statistics"
+type PatientStats {
+    total: Long!
+    byFacility: [FacilityCount!]!
+    bySex: [SexCount!]!
+    byAgeGroup: [AgeGroupCount!]!
+    "Daily new registrations — suitable for a line / area chart"
+    registrationTrend: [TrendPoint!]!
+}
+
+"Prescription volume and composition statistics"
+type PrescriptionStats {
+    total: Long!
+    "ARV prescriptions (regimen_id > 0)"
+    arvCount: Long!
+    "Essential Medicine prescriptions (regimen_id = 0 with a prescription date)"
+    emCount: Long!
+    byFacility: [FacilityCount!]!
+    "Top 10 ARV regimens by frequency"
+    topRegimens: [RegimenFrequency!]!
+    "Top 10 EM drug codes by frequency"
+    topDrugs: [DrugFrequency!]!
+    "Daily prescription volume trend"
+    trend: [TrendPoint!]!
+}
+
+"Dispensation volume, fulfillment, and drug consumption statistics"
+type DispensationStats {
+    total: Long!
+    byFacility: [FacilityCount!]!
+    "Percentage of prescriptions that were dispensed (0-100)"
+    fulfillmentRate: BigDecimal
+    "Average calendar days from prescription to dispensation"
+    avgDaysToFulfillment: BigDecimal
+    "Top 10 dispensed drugs by total quantity dispensed"
+    topDispensedDrugs: [DrugFrequency!]!
+    "Daily dispensation volume trend"
+    trend: [TrendPoint!]!
+}
+
+"HL7 acknowledgement statistics (pp_ack, p_ack, D_ACK)"
+type AcknowledgementStats {
+    total: Long!
+    "Count of accepted messages (ack_code = AA)"
+    accepted: Long!
+    "Count of error acknowledgements (ack_code = AE)"
+    errored: Long!
+    "Count of rejected messages (ack_code = AR)"
+    rejected: Long!
+    "Percentage of messages accepted (0-100)"
+    successRate: BigDecimal!
+    "Breakdown by message type (pp_ack / p_ack / D_ACK)"
+    byMessageType: [MessageTypeCount!]!
+    byFacility: [FacilityCount!]!
+}
+
+"Prescription-to-dispensation fulfilment analytics from mv_prescription_fulfilment"
+type FulfillmentStats {
+    totalPrescriptions: Long!
+    totalFulfilled: Long!
+    unfulfilled: Long!
+    "Percentage fulfilled (0-100)"
+    fulfillmentRate: BigDecimal!
+    "Average calendar days to fulfil a prescription"
+    avgDaysToFulfillment: BigDecimal
+    "Per-drug breakdown of prescribed vs dispensed quantities"
+    byDrug: [DrugFulfillment!]!
+}
+
+"Single row from mv_daily_facility_summary — useful for timeline / heatmap charts"
+type FacilityDailySummary {
+    facilityHmisCode: String!
+    activityDate: Date!
+    totalProfiles: Long!
+    totalPrescriptions: Long!
+    totalDispensations: Long!
+    totalArvPrescriptions: Long!
+    totalEmPrescriptions: Long!
+}
+
+# ---------------------------------------------------------------------------
+# Shared leaf types
+# ---------------------------------------------------------------------------
+
+"A single point on a time-series chart"
+type TrendPoint {
+    date: Date!
+    value: Long!
+}
+
+"Drug code with occurrence count and total quantity"
+type DrugFrequency {
+    drugCode: String!
+    count: Long!
+    "Sum of quantity dispensed or (quantity_per_dose × duration) for prescriptions"
+    totalQuantity: Long
+}
+
+"ARV regimen code with prescription count"
+type RegimenFrequency {
+    regimenCode: String!
+    count: Long!
+}
+
+"Patient count split by biological sex"
+type SexCount {
+    sex: String!
+    count: Long!
+}
+
+"Patient count split by age band"
+type AgeGroupCount {
+    "One of: Under 5 | 5-14 | 15-24 | 25-49 | 50+"
+    ageGroup: String!
+    count: Long!
+}
+
+"Record count attributed to a facility"
+type FacilityCount {
+    facilityCode: String!
+    count: Long!
+}
+
+"Active facility enriched with reference data — returned by the facilities query"
+type FacilityInfo {
+    facilityName: String
+    hmisCode: String!
+    mflCode: String
+    province: String
+    district: String
+}
+
+"Acknowledgement breakdown for a single HL7 message type"
+type MessageTypeCount {
+    "One of: pp_ack | p_ack | D_ACK"
+    messageType: String!
+    accepted: Long!
+    errored: Long!
+    rejected: Long!
+}
+
+"Per-drug fulfilment comparison between prescribed and dispensed quantities"
+type DrugFulfillment {
+    drugCode: String!
+    totalPrescribed: BigDecimal!
+    totalDispensed: Long!
+    "Percentage of prescribed quantity that was dispensed (0-100)"
+    fulfillmentRate: BigDecimal!
+}

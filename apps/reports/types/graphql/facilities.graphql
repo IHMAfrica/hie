@@ -1,0 +1,21 @@
+query GetFacilities {
+  facilities {
+    hmisCode
+    mflCode
+    facilityName
+    province
+    district
+  }
+}
+
+query GetFacilityDailySummaries($filter: DateRangeFilter) {
+  facilityDailySummaries(filter: $filter) {
+    facilityHmisCode
+    activityDate
+    totalProfiles
+    totalPrescriptions
+    totalDispensations
+    totalArvPrescriptions
+    totalEmPrescriptions
+  }
+}

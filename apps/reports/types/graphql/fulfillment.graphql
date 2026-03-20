@@ -1,0 +1,15 @@
+query GetFulfillmentStats($filter: DateRangeFilter) {
+  fulfillmentStats(filter: $filter) {
+    totalPrescriptions
+    totalFulfilled
+    unfulfilled
+    fulfillmentRate
+    avgDaysToFulfillment
+    byDrug {
+      drugCode
+      totalPrescribed
+      totalDispensed
+      fulfillmentRate
+    }
+  }
+}

@@ -1,0 +1,64 @@
+name: Update Image Tags
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Image tag to set (e.g. a short SHA or "latest")'
+        required: true
+      app:
+        description: 'App to update (or "all")'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - docs
+          - portal
+          - web
+          - manager
+          - reports
+
+jobs:
+  update-tags:
+    name: Set image tag in fleet.yaml
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.REGISTRY_TOKEN }}
+          ref: main
+
+      - name: Update fleet.yaml files
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          TARGET="${{ github.event.inputs.app }}"
+
+          for app in docs portal web manager reports; do
+            if [[ "$TARGET" == "all" || "$TARGET" == "$app" ]]; then
+              FILE="helm/charts/${app}/fleet.yaml"
+              sed -i "s/tag: .*/tag: ${TAG}/" "$FILE"
+              echo "✓ ${app} → tag: ${TAG}"
+            fi
+          done
+
+      - name: Commit and push
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git diff --quiet; then
+            echo "No changes – tag already set to ${TAG}"
+            exit 0
+          fi
+
+          git add helm/charts/*/fleet.yaml
+          git commit -m "chore(helm): manually set image tag to ${TAG}"
+          git push https://x-access-token:${REGISTRY_TOKEN}@github.com/${{ github.repository }} HEAD:main

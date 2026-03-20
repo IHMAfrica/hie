@@ -1,0 +1,17 @@
+defaultNamespace: hie
+
+helm:
+  releaseName: hie-portal
+  values:
+    image:
+      repository: ghcr.io/ihmafrica/hie-portal
+      tag: fde10600b951c264a4f6b4eb38fe4f90eaef7fca
+      pullSecrets:
+        - name: ghcr-login
+
+  valuesFiles:
+    - values-production.yaml
+
+labels:
+  app: portal
+  component: admin

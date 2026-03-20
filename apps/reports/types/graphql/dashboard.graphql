@@ -1,0 +1,12 @@
+query GetDashboardOverview($filter: DateRangeFilter) {
+  dashboardOverview(filter: $filter) {
+    totalPatients
+    totalPrescriptions
+    totalDispensations
+    totalArvPrescriptions
+    totalEmPrescriptions
+    dispensationFulfillmentRate
+    ackSuccessRate
+    avgDaysToFulfillment
+  }
+}

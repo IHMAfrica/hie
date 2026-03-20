@@ -1,0 +1,35 @@
+query GetDispensationStats($filter: DateRangeFilter) {
+  dispensationStats(filter: $filter) {
+    total
+    fulfillmentRate
+    avgDaysToFulfillment
+    byFacility {
+      facilityCode
+      count
+    }
+    topDispensedDrugs {
+      drugCode
+      count
+      totalQuantity
+    }
+    trend {
+      date
+      value
+    }
+  }
+}
+
+query GetDispensationTrend($filter: DateRangeFilter) {
+  dispensationTrend(filter: $filter) {
+    date
+    value
+  }
+}
+
+query GetTopDispensedDrugs($filter: DateRangeFilter, $limit: Int) {
+  topDispensedDrugs(filter: $filter, limit: $limit) {
+    drugCode
+    count
+    totalQuantity
+  }
+}
